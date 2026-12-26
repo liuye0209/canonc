@@ -1,0 +1,8 @@
+locations:
+  port: 雾港
+  pass: 雁关
+characters:
+  lin: {name: 林舟, location: port, time: 1}
+  shen: {name: 沈砚, location: port, time: 1}
+items:
+  seal: {name: 青铜印, owner: lin}

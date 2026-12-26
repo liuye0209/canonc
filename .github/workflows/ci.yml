@@ -1,0 +1,75 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install . pytest
+      - run: pytest -q
+      - name: CLI smoke test
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+          demo = Path("examples/demo-novel").resolve()
+          src = Path("src").resolve()
+          env = os.environ.copy()
+          env.pop("PYTHONPATH", None)
+
+          with tempfile.TemporaryDirectory() as tmp:
+              def run(*args):
+                  return subprocess.run(args, cwd=tmp, env=env, capture_output=True, encoding="utf-8")
+
+              probe = run(sys.executable, "-c",
+                          "import canonc, pathlib; print(pathlib.Path(canonc.__file__).resolve())")
+              probe.check_returncode()
+              installed = Path(probe.stdout.strip())
+              print(installed)
+              assert installed.is_absolute() and not installed.is_relative_to(src), installed
+
+              def check(expected, *args, stdout=(), stderr=()):
+                  result = run("canonc", *args)
+                  assert result.returncode == expected, (expected, result)
+                  for fragment in stdout:
+                      assert fragment in result.stdout, (fragment, result)
+                  for fragment in stderr:
+                      assert fragment in result.stderr, (fragment, result)
+                  return result
+
+              assert check(0, "--version").stdout.strip() == "canonc 0.1.5"
+              project = Path(tmp) / "novel"
+              check(0, "init", project)
+              check(0, "check", project, "--strict", stdout=("0 个错误，0 个警告",))
+              check(1, "check", demo / "chapters", "--text-only", "--strict",
+                    stdout=("W501", "W502"))
+              check(2, "trace", demo, "--entity", "seel",
+                    stderr=("找不到指定实体 seel", "seal"))
+              check(2, "check", demo / "chapters", "--text-only", "--ignore", "E000",
+                    stderr=("不能忽略 E000",))
+              recent = check(1, "check", demo, "--recent", "1", "--format", "json")
+              rows = json.loads(recent.stdout)["diagnostics"]
+              assert {Path(row["span"]["file"]).name for row in rows} == {"05.md"}, rows
+              assert {"E201", "W502"} <= {row["code"] for row in rows}, rows
+              check(2, "check", demo, "--recent", "0", stderr=("--recent", "必须为正整数"))

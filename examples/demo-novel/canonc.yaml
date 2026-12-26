@@ -1,0 +1,14 @@
+clue_timeout: 2
+repetition:
+  min_chars: 20
+  ngram_size: 3
+  window_chapters: 5
+  jaccard_threshold: 0.45
+  containment_threshold: 0.65
+  min_overlap_chars: 18
+phrase_burst:
+  window_chapters: 5
+  min_count: 4
+  ignore_phrases: [点了点头]
+  watch_phrases: [不由自主]
+  watch_min_count: 2
