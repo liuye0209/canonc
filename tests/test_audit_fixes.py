@@ -422,7 +422,7 @@ def test_nested_chapters_from_outer_folder(book, monkeypatch, capsys, subdir):
     monkeypatch.chdir(book / "chapters" / subdir)
     assert main(["check", ".", "--format", "json"]) == 1
     rows = json.loads(capsys.readouterr().out)["diagnostics"]
-    assert [r["span"]["file"] for r in rows] == ["01.md", "chapters/02.md"]
+    assert [Path(r["span"]["file"]).as_posix() for r in rows] == ["01.md", "chapters/02.md"]
 
 
 @pytest.mark.parametrize("name", ["book", "chapters"])
@@ -435,4 +435,4 @@ def test_project_root_skips_readme(book, monkeypatch, capsys, name):
     monkeypatch.chdir(book)
     assert main(["check", ".", "--format", "json"]) == 1
     rows = json.loads(capsys.readouterr().out)["diagnostics"]
-    assert [r["span"]["file"] for r in rows] == ["chapters/01.md"]
+    assert [Path(r["span"]["file"]).as_posix() for r in rows] == ["chapters/01.md"]

@@ -211,7 +211,7 @@ def test_terminal_reads_only_reported_files(tmp_path, monkeypatch):
     for n in range(10):
         (tmp_path / f"{n}.md").write_text("天晴", encoding="utf-8")
     last = tmp_path / "10.md"
-    last.write_text("\ufeff雨。\r\n\r\n" + "说来也怪。" * 4 + "\r\r" + "显而易见。" * 4, encoding="utf-8")
+    last.write_text("\ufeff雨。\r\n\r\n" + "说来也怪。" * 4 + "\r\r" + "显而易见。" * 4, encoding="utf-8", newline="")
     rows = compile_book(tmp_path, text_only=True).diagnostics
     reads = []
     original = terminal.read
